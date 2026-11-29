@@ -19,6 +19,9 @@ REVISION = "a" * 40
 CORE_REVISION = "b" * 40
 RAW = json.dumps({"schema_version": 1, "screens": [
     {"code_id": "home", "commands": [{"ClearSurface": None}]}]}).encode()
+CONTRACT_PRESENTATION = json.dumps({"schema_version": 1, "initial_commands": [], "steps": [],
+                                    "effect_commands": [], "expected_state": {},
+                                    "file_picker_contract": {}}).encode()
 
 
 class CatalogEvidenceTest(unittest.TestCase):
@@ -230,8 +233,72 @@ class CatalogEvidenceTest(unittest.TestCase):
         if filename == "fixtures/screen_catalog_inventory_v1.json":
             self.assertEqual(REVISION, ref)
             return b'{"schema_version":1,"screen_ids":["home"]}', REVISION
+        if filename == "fixtures/presentation_contract_v1.json":
+            self.assertEqual(REVISION, ref)
+            return CONTRACT_PRESENTATION, REVISION
         self.assertEqual("fixtures/screen_catalog_v1.json", filename)
         return RAW, REVISION
+
+    def test_contract_ref_pins_the_contract_tag_without_core(self):
+        (self.root / "contract-ref").write_text("# The contract release\nv0.96.2\n")
+        (self.root / "core-ref").write_text("v0.97.0\n")
+        raw, evidence = catalog.collect(self.root, self.fetch)
+        self.assertEqual(RAW, raw)
+        self.assertEqual("v0.96.2", evidence["contract_ref"])
+        self.assertEqual(REVISION, evidence["contract_revision"])
+        self.assertEqual("protocol-conformance-legacy", evidence["fixture_category"])
+        self.assertEqual([("contract", "fixtures/screen_catalog_v1.json", "v0.96.2"),
+                          ("contract", "fixtures/screen_catalog_inventory_v1.json", REVISION)],
+                         self.calls)
+
+    def test_contract_ref_must_name_one_exact_tag(self):
+        for content in ("", "# only a comment\n", "main\n", "v0.96\n", REVISION + "\n",
+                        "v0.96.2\nv0.97.0\n", "v0.96.2 extra\n", "../v0.96.2\n"):
+            with self.subTest(content=content):
+                (self.root / "contract-ref").write_text(content)
+                with self.assertRaisesRegex(catalog.CatalogError, "contract-ref"):
+                    catalog.collect(self.root, self.fetch)
+        self.assertEqual([], self.calls)
+
+    def test_a_contract_ref_is_not_an_app_assembly(self):
+        (self.root / "contract-ref").write_text("v0.96.2\n")
+        with self.assertRaisesRegex(catalog.CatalogError, "Core assembly pin"):
+            catalog.collect_assembly(self.root, self.fetch)
+
+    def test_standalone_presentation_contract_comes_from_the_catalog_revision(self):
+        (self.root / "contract-ref").write_text("v0.96.2\n")
+        journeys = {}
+        catalog.collect(self.root, self.fetch, journeys=journeys)
+        target = self.root / "out" / "presentation-contract.json"
+        catalog.write_presentation_contract(journeys, target)
+        self.assertEqual(CONTRACT_PRESENTATION, target.read_bytes())
+        self.assertIn(("contract", "fixtures/presentation_contract_v1.json", REVISION), self.calls)
+
+    def test_standalone_presentation_contract_is_fetched_only_when_asked(self):
+        (self.root / "contract-ref").write_text("v0.96.2\n")
+        catalog.collect(self.root, self.fetch)
+        self.assertNotIn("fixtures/presentation_contract_v1.json",
+                         [filename for _, filename, _ in self.calls])
+
+    def test_standalone_presentation_contract_fails_closed(self):
+        (self.root / "contract-ref").write_text("v0.96.2\n")
+        cases = {
+            "revision mismatch": lambda: (CONTRACT_PRESENTATION, "c" * 40),
+            "malformed": lambda: (b"{", REVISION),
+            "not a presentation contract": lambda: (b'{"schema_version":2}', REVISION),
+            "a list": lambda: (b"[]", REVISION),
+            "oversized": lambda: (b" " * (catalog.MAX_BYTES + 1), REVISION),
+        }
+        for name, answer in cases.items():
+            with self.subTest(name=name):
+                def fetch(project, filename, ref):
+                    if filename == "fixtures/presentation_contract_v1.json":
+                        return answer()
+                    return self.fetch(project, filename, ref)
+                journeys = {}
+                with self.assertRaises(catalog.CatalogError):
+                    catalog.collect(self.root, fetch, journeys=journeys)
+                self.assertNotIn(catalog.PRESENTATION_CONTRACT, journeys)
 
     def test_native_pins_resolve_to_the_consumed_contract(self):
         fixtures = {
