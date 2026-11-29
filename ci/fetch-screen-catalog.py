@@ -123,6 +123,15 @@ def pinned_ref(repo):
         match = re.fullmatch(r"git\+https://gitlab.com/vauchi/contract(?:\.git)?\?[^#]+#(" + SHA + ")", source)
         require(match is not None, "contract must resolve to a Git commit in Cargo.lock")
         return "contract", match[1]
+    # Before core-ref: a C++ display shell pins the contract directly and
+    # replays its fixtures, not a Core release's (ADR-078 decision 10).
+    contract_ref = repo / "contract-ref"
+    if contract_ref.exists():
+        tags = [line.strip() for line in contract_ref.read_text().splitlines()
+                if line.strip() and not line.lstrip().startswith("#")]
+        require(len(tags) == 1 and re.fullmatch(TAG, tags[0]) is not None,
+                "contract-ref must name one exact contract tag")
+        return "contract", tags[0]
     core_ref = repo / "core-ref"
     project = repo / "project.yml"
     gradle = repo / "app/build.gradle.kts"
@@ -322,12 +331,21 @@ def collect_assembly(repo, fetch=fetch_file, artifact=fetch_artifact, journeys=N
 
 def write_presentation_contract(journeys, target):
     require(PRESENTATION_CONTRACT in journeys,
-            "the presentation contract needs a Core product-journey assembly")
+            "the presentation contract needs a Core product-journey assembly or a contract-ref")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(journeys[PRESENTATION_CONTRACT])
 
 
-def collect(repo, fetch=fetch_file):
+def fetch_presentation_contract(fetch, revision):
+    raw, actual = fetch("contract", "fixtures/" + PRESENTATION_CONTRACT, revision)
+    require(actual == revision, "presentation contract revision mismatch")
+    document = parse_document(raw)
+    require(type(document) is dict and document.get("schema_version") == 1,
+            "invalid presentation contract")
+    return raw
+
+
+def collect(repo, fetch=fetch_file, journeys=None):
     project, ref = pinned_ref(repo)
     evidence = {"schema_version": 1, "fixture_category": "protocol-conformance-legacy"}
     if project == "core":
@@ -372,6 +390,8 @@ def collect(repo, fetch=fetch_file):
                     inventory_sha256=hashlib.sha256(inventory_raw).hexdigest())
     evidence.update(contract_ref=ref, contract_revision=revision,
                     sha256=hashlib.sha256(raw).hexdigest(), screens=len(screens))
+    if journeys is not None:
+        journeys[PRESENTATION_CONTRACT] = fetch_presentation_contract(fetch, revision)
     return raw, evidence
 
 
@@ -382,12 +402,13 @@ def main():
     parser.add_argument("--assembly", action="store_true",
                         help="require Core-owned evidence, or an explicitly known legacy assembly")
     parser.add_argument("--presentation-contract", type=Path, metavar="PATH",
-                        help="with --assembly: also write Core's verified presentation contract here")
+                        help="also write the verified presentation contract here: Core's with "
+                             "--assembly, otherwise the pinned contract's")
     args = parser.parse_args()
     try:
         journeys = {}
         raw, evidence = (collect_assembly(args.repo, journeys=journeys) if args.assembly
-                         else collect(args.repo))
+                         else collect(args.repo, journeys=journeys if args.presentation_contract else None))
         if args.presentation_contract:
             write_presentation_contract(journeys, args.presentation_contract)
         args.output.parent.mkdir(parents=True, exist_ok=True)
