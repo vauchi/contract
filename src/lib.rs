@@ -28,6 +28,11 @@
 
 use serde::{Deserialize, Serialize};
 
+/// This crate's version, as its manifest declares it. What links the
+/// contract reads it from here, so an app can assert at start that it
+/// runs the contract it was built against (ADR-078 item 7).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 mod ble_observation;
 mod ble_prepared;
 mod camera;
