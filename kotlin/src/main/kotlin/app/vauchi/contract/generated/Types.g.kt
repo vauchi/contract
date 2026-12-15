@@ -31,6 +31,14 @@ enum class ActionTone(
     Serious("serious"),
 }
 
+data class AddressBookField(
+    val `fieldType`: kotlin.String,
+    val `label`: kotlin.String,
+    val `value`: kotlin.String,
+) {
+    override fun toString(): kotlin.String = "AddressBookField"
+}
+
 data class AlertSpec(
     val `message`: kotlin.String,
     val `title`: kotlin.String,

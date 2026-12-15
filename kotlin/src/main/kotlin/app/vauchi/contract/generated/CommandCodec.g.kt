@@ -617,6 +617,28 @@ internal fun readCommand(v: WireValue): Command {
             readPayload()
         }
 
+        "UpsertAddressBookContact" -> {
+            fun readPayload(): Command.UpsertAddressBookContact {
+                payload.objectFields(setOf("contact_id", "display_name", "fields"), false)
+                return Command.UpsertAddressBookContact(
+                    `contactId` = Rd.string(payload.required("contact_id"), 0, -1),
+                    `displayName` = Rd.string(payload.required("display_name"), 0, -1),
+                    `fields` = Rd.list(payload.required("fields"), 0, -1) { e0 -> readAddressBookField(e0) },
+                )
+            }
+            readPayload()
+        }
+
+        "RemoveAddressBookContact" -> {
+            fun readPayload(): Command.RemoveAddressBookContact {
+                payload.objectFields(setOf("contact_id"), false)
+                return Command.RemoveAddressBookContact(
+                    `contactId` = Rd.string(payload.required("contact_id"), 0, -1),
+                )
+            }
+            readPayload()
+        }
+
         else -> {
             refused()
         }
@@ -1408,6 +1430,34 @@ internal fun writeCommand(
 
         Command.BleStopAdvertising -> {
             w.string("BleStopAdvertising")
+        }
+
+        is Command.UpsertAddressBookContact -> {
+            w.beginObject()
+            w.name("UpsertAddressBookContact")
+            w.beginObject()
+            w.name("contact_id")
+            w.string(value.`contactId`, 0, -1)
+            w.name("display_name")
+            w.string(value.`displayName`, 0, -1)
+            w.name("fields")
+            w.beginArray(value.`fields`.size, 0, -1)
+            for (e0 in value.`fields`) {
+                writeAddressBookField(w, e0)
+            }
+            w.endArray()
+            w.endObject()
+            w.endObject()
+        }
+
+        is Command.RemoveAddressBookContact -> {
+            w.beginObject()
+            w.name("RemoveAddressBookContact")
+            w.beginObject()
+            w.name("contact_id")
+            w.string(value.`contactId`, 0, -1)
+            w.endObject()
+            w.endObject()
         }
     }
 }

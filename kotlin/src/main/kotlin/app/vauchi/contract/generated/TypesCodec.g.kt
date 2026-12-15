@@ -97,6 +97,29 @@ internal fun writeActionTone(
     w.string(value.wireValue)
 }
 
+internal fun readAddressBookField(v: WireValue): AddressBookField {
+    v.objectFields(setOf("field_type", "label", "value"), false)
+    return AddressBookField(
+        `fieldType` = Rd.string(v.required("field_type"), 0, -1),
+        `label` = Rd.string(v.required("label"), 0, -1),
+        `value` = Rd.string(v.required("value"), 0, -1),
+    )
+}
+
+internal fun writeAddressBookField(
+    w: WireOutput,
+    value: AddressBookField,
+) {
+    w.beginObject()
+    w.name("field_type")
+    w.string(value.`fieldType`, 0, -1)
+    w.name("label")
+    w.string(value.`label`, 0, -1)
+    w.name("value")
+    w.string(value.`value`, 0, -1)
+    w.endObject()
+}
+
 internal fun readAlertSpec(v: WireValue): AlertSpec {
     v.objectFields(setOf("message", "title"), false)
     return AlertSpec(

@@ -79,6 +79,29 @@
           }
         ]
       },
+      "AddressBookField": {
+        "description": "One shared field written to the system address book (`vauchi/private#1659`).",
+        "properties": {
+          "field_type": {
+            "description": "Field kind (e.g. `\"phone\"`, `\"email\"`, `\"website\"`, `\"address\"`, `\"social\"`, `\"custom\"`).",
+            "type": "string"
+          },
+          "label": {
+            "description": "User-visible label (e.g. `\"Mobile\"`, `\"Work\"`).",
+            "type": "string"
+          },
+          "value": {
+            "description": "Field value.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field_type",
+          "label",
+          "value"
+        ],
+        "type": "object"
+      },
       "AlertSpec": {
         "properties": {
           "message": {
@@ -3840,6 +3863,59 @@
           "BleStopAdvertising"
         ],
         "type": "string"
+      },
+      {
+        "additionalProperties": false,
+        "description": "Write or update a contact's shared fields in the phone's system address book (`vauchi/private#1659`, ADR-077). Hardware-shell only.",
+        "properties": {
+          "UpsertAddressBookContact": {
+            "properties": {
+              "contact_id": {
+                "type": "string"
+              },
+              "display_name": {
+                "type": "string"
+              },
+              "fields": {
+                "items": {
+                  "$ref": "#/definitions/AddressBookField"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "contact_id",
+              "display_name",
+              "fields"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "UpsertAddressBookContact"
+        ],
+        "type": "object"
+      },
+      {
+        "additionalProperties": false,
+        "description": "Remove a previously written contact from the phone's system address book (on opt-out, block, delete, or all fields hidden; `vauchi/private#1659`, ADR-077). Hardware-shell only.",
+        "properties": {
+          "RemoveAddressBookContact": {
+            "properties": {
+              "contact_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "contact_id"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "RemoveAddressBookContact"
+        ],
+        "type": "object"
       }
     ],
     "title": "Command"

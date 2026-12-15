@@ -570,6 +570,29 @@ pub enum Command {
     /// Stop the advertising [`Command::BleStartAdvertising`] started; the
     /// hardware shell keeps advertising until Core sends this (ADR-077).
     BleStopAdvertising,
+    /// Write or update a contact's shared fields in the phone's system
+    /// address book (`vauchi/private#1659`, ADR-077). Hardware-shell only.
+    UpsertAddressBookContact {
+        contact_id: String,
+        display_name: String,
+        fields: Vec<AddressBookField>,
+    },
+    /// Remove a previously written contact from the phone's system address
+    /// book (on opt-out, block, delete, or all fields hidden;
+    /// `vauchi/private#1659`, ADR-077). Hardware-shell only.
+    RemoveAddressBookContact { contact_id: String },
+}
+
+/// One shared field written to the system address book (`vauchi/private#1659`).
+#[cfg_attr(feature = "schema-gen", derive(schemars::JsonSchema))]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AddressBookField {
+    /// Field kind (e.g. `"phone"`, `"email"`, `"website"`, `"address"`, `"social"`, `"custom"`).
+    pub field_type: String,
+    /// User-visible label (e.g. `"Mobile"`, `"Work"`).
+    pub label: String,
+    /// Field value.
+    pub value: String,
 }
 
 #[cfg_attr(feature = "schema-gen", derive(schemars::JsonSchema))]
@@ -851,6 +874,8 @@ impl Command {
             Self::CreateUserPresenceSecret { .. } => "CreateUserPresenceSecret",
             Self::RevealUserPresenceSecret { .. } => "RevealUserPresenceSecret",
             Self::SaveRestorableState { .. } => "SaveRestorableState",
+            Self::UpsertAddressBookContact { .. } => "UpsertAddressBookContact",
+            Self::RemoveAddressBookContact { .. } => "RemoveAddressBookContact",
         }
     }
 }
@@ -1258,6 +1283,33 @@ mod tests {
             matches!(cmd, Command::BleStartAdvertising { service_uuid, payload: p, prepared: None }
                 if service_uuid == "12345678-1234-1234-1234-123456789abc" && p == payload)
         );
+    }
+
+    // @internal
+    #[test]
+    fn address_book_commands_roundtrip_and_route_to_hardware() {
+        let upsert = Command::UpsertAddressBookContact {
+            contact_id: "c-1".into(),
+            display_name: "Alice".into(),
+            fields: vec![AddressBookField {
+                field_type: "phone".into(),
+                label: "Mobile".into(),
+                value: "+41790000000".into(),
+            }],
+        };
+        let remove = Command::RemoveAddressBookContact {
+            contact_id: "c-1".into(),
+        };
+        for (cmd, name) in [
+            (upsert, "UpsertAddressBookContact"),
+            (remove, "RemoveAddressBookContact"),
+        ] {
+            assert_eq!(cmd.target(), CommandTarget::Hardware);
+            assert_eq!(cmd.variant_name(), name);
+            let json = serde_json::to_string(&cmd).unwrap();
+            let back: Command = serde_json::from_str(&json).unwrap();
+            assert_eq!(back, cmd);
+        }
     }
 
     // @internal

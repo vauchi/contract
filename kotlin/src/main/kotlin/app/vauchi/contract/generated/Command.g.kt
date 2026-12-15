@@ -380,4 +380,18 @@ sealed interface Command {
     }
 
     data object BleStopAdvertising : Command
+
+    data class UpsertAddressBookContact(
+        val `contactId`: kotlin.String,
+        val `displayName`: kotlin.String,
+        val `fields`: kotlin.collections.List<app.vauchi.contract.AddressBookField>,
+    ) : Command {
+        override fun toString(): kotlin.String = "UpsertAddressBookContact"
+    }
+
+    data class RemoveAddressBookContact(
+        val `contactId`: kotlin.String,
+    ) : Command {
+        override fun toString(): kotlin.String = "RemoveAddressBookContact"
+    }
 }

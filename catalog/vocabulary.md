@@ -59,6 +59,7 @@ Custom Rust validation and renderer behavior require separate conformance tests.
 | `RelayEscrowDeposit` | `encrypted_card`, `gate_hash`, `slot_hash`, `ttl_seconds` |
 | `RelayEscrowRetrieve` | `gate_hash`, `slot_hash` |
 | `ReloadTheme` | wire string |
+| `RemoveAddressBookContact` | `contact_id` |
 | `ReplaceSurface` | `surface` |
 | `RequestBiometricUnlock` | wire string |
 | `RequestPermission` | `transport` |
@@ -77,6 +78,7 @@ Custom Rust validation and renderer behavior require separate conformance tests.
 | `ShowShareSheet` | `url` |
 | `ShowToast` | `toast` |
 | `SwitchCamera` | `use_front` |
+| `UpsertAddressBookContact` | `contact_id`, `display_name`, `fields` |
 
 ### `command.AudioEmitChallenge`
 
@@ -318,6 +320,12 @@ Custom Rust validation and renderer behavior require separate conformance tests.
 | `gate_hash` | yes | `{"items":{"format":"uint8","minimum":0.0,"type":"integer"},"type":"array"}` |
 | `slot_hash` | yes | `{"items":{"format":"uint8","minimum":0.0,"type":"integer"},"type":"array"}` |
 
+### `command.RemoveAddressBookContact`
+
+| Field | Required | Schema |
+| --- | --- | --- |
+| `contact_id` | yes | `{"type":"string"}` |
+
 ### `command.ReplaceSurface`
 
 | Field | Required | Schema |
@@ -426,6 +434,14 @@ Custom Rust validation and renderer behavior require separate conformance tests.
 | --- | --- | --- |
 | `use_front` | yes | `{"type":"boolean"}` |
 
+### `command.UpsertAddressBookContact`
+
+| Field | Required | Schema |
+| --- | --- | --- |
+| `contact_id` | yes | `{"type":"string"}` |
+| `display_name` | yes | `{"type":"string"}` |
+| `fields` | yes | `{"items":{"$ref":"#/definitions/AddressBookField"},"type":"array"}` |
+
 ## Command supporting types
 
 ### `command.AccessibilitySpec`
@@ -469,6 +485,14 @@ Custom Rust validation and renderer behavior require separate conformance tests.
   ]
 }
 ```
+
+### `command.AddressBookField`
+
+| Field | Required | Schema |
+| --- | --- | --- |
+| `field_type` | yes | `{"type":"string"}` |
+| `label` | yes | `{"type":"string"}` |
+| `value` | yes | `{"type":"string"}` |
 
 ### `command.AlertSpec`
 

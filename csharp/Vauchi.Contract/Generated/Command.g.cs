@@ -98,6 +98,8 @@ namespace Vauchi.Contract
                 "CameraViewport" => CameraViewport.ReadPayload(ref r),
                 "CameraCapture" => CameraCapture.ReadPayload(ref r),
                 "CameraStop" => CameraStop.ReadPayload(ref r),
+                "UpsertAddressBookContact" => UpsertAddressBookContact.ReadPayload(ref r),
+                "RemoveAddressBookContact" => RemoveAddressBookContact.ReadPayload(ref r),
                 _ => throw Rd.UnknownVariant("Command"),
             };
             Rd.EndTag(ref r, "Command");
@@ -2988,6 +2990,117 @@ namespace Vauchi.Contract
                 w.WriteStartObject();
                 w.WritePropertyName("preview_id");
                 w.WriteStringValue(PreviewId);
+                w.WriteEndObject();
+                w.WriteEndObject();
+            }
+        }
+
+        /// <summary>
+        /// Write or update a contact's shared fields in the phone's system address book (`vauchi/private#1659`, ADR-077). Hardware-shell only.
+        /// </summary>
+        public sealed record UpsertAddressBookContact : Command
+        {
+            public required string ContactId { get; init; }
+
+            public required string DisplayName { get; init; }
+
+            public required IReadOnlyList<global::Vauchi.Contract.AddressBookField> Fields { get; init; }
+
+            internal static UpsertAddressBookContact ReadPayload(ref Utf8JsonReader r)
+            {
+                Rd.StartObject(ref r);
+                string? f0 = default;
+                bool h0 = false;
+                string? f1 = default;
+                bool h1 = false;
+                IReadOnlyList<global::Vauchi.Contract.AddressBookField>? f2 = default;
+                bool h2 = false;
+                while (Rd.NextProperty(ref r, out string name))
+                {
+                    switch (name)
+                    {
+                        case "contact_id":
+                            Rd.Once(ref h0, name);
+                            f0 = Rd.String(ref r);
+                            break;
+                        case "display_name":
+                            Rd.Once(ref h1, name);
+                            f1 = Rd.String(ref r);
+                            break;
+                        case "fields":
+                            Rd.Once(ref h2, name);
+                            f2 = Rd.List<global::Vauchi.Contract.AddressBookField>(ref r, static (ref Utf8JsonReader rx) => global::Vauchi.Contract.AddressBookField.Read(ref rx), 0, -1);
+                            break;
+                        default:
+                            r.Skip();
+                            break;
+                    }
+                }
+                if (!h0) throw Rd.MissingField("contact_id");
+                if (!h1) throw Rd.MissingField("display_name");
+                if (!h2) throw Rd.MissingField("fields");
+                return new UpsertAddressBookContact { ContactId = f0!, DisplayName = f1!, Fields = f2! };
+            }
+
+            internal override void Write(Utf8JsonWriter w)
+            {
+                w.WriteStartObject();
+                w.WritePropertyName("UpsertAddressBookContact");
+                w.WriteStartObject();
+                w.WritePropertyName("contact_id");
+                w.WriteStringValue(ContactId);
+                w.WritePropertyName("display_name");
+                w.WriteStringValue(DisplayName);
+                w.WritePropertyName("fields");
+                if (Fields is null) throw new ContractJsonException("a required array is null");
+                Wr.ArrayLength(Fields.Count, 0, -1);
+                w.WriteStartArray();
+                foreach (var e0 in Fields)
+                {
+                    e0.Write(w);
+                }
+                w.WriteEndArray();
+                w.WriteEndObject();
+                w.WriteEndObject();
+            }
+        }
+
+        /// <summary>
+        /// Remove a previously written contact from the phone's system address book (on opt-out, block, delete, or all fields hidden; `vauchi/private#1659`, ADR-077). Hardware-shell only.
+        /// </summary>
+        public sealed record RemoveAddressBookContact : Command
+        {
+            public required string ContactId { get; init; }
+
+            internal static RemoveAddressBookContact ReadPayload(ref Utf8JsonReader r)
+            {
+                Rd.StartObject(ref r);
+                string? f0 = default;
+                bool h0 = false;
+                while (Rd.NextProperty(ref r, out string name))
+                {
+                    switch (name)
+                    {
+                        case "contact_id":
+                            Rd.Once(ref h0, name);
+                            f0 = Rd.String(ref r);
+                            break;
+                        default:
+                            r.Skip();
+                            break;
+                    }
+                }
+                if (!h0) throw Rd.MissingField("contact_id");
+                return new RemoveAddressBookContact { ContactId = f0! };
+            }
+
+            internal override void Write(Utf8JsonWriter w)
+            {
+                w.WriteStartObject();
+                w.WritePropertyName("RemoveAddressBookContact");
+                w.WriteStartObject();
+                w.WritePropertyName("contact_id");
+                w.WriteStringValue(ContactId);
                 w.WriteEndObject();
                 w.WriteEndObject();
             }

@@ -62,7 +62,9 @@ impl Command {
             | Self::SaveRestorableState { .. }
             | Self::CameraCapture { .. }
             | Self::CameraStop { .. }
-            | Self::BleStopAdvertising => CommandTarget::Hardware,
+            | Self::BleStopAdvertising
+            | Self::UpsertAddressBookContact { .. }
+            | Self::RemoveAddressBookContact { .. } => CommandTarget::Hardware,
             Self::QrDisplay { .. }
             | Self::ShowShareSheet { .. }
             | Self::ImagePickFromLibrary

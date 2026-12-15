@@ -225,6 +225,77 @@ namespace Vauchi.Contract
         });
     }
 
+    /// <summary>
+    /// One shared field written to the system address book (`vauchi/private#1659`).
+    /// </summary>
+    public sealed record AddressBookField
+    {
+        /// <summary>
+        /// Field kind (e.g. `"phone"`, `"email"`, `"website"`, `"address"`, `"social"`, `"custom"`).
+        /// </summary>
+        public required string FieldType { get; init; }
+
+        /// <summary>
+        /// User-visible label (e.g. `"Mobile"`, `"Work"`).
+        /// </summary>
+        public required string Label { get; init; }
+
+        /// <summary>
+        /// Field value.
+        /// </summary>
+        public required string Value { get; init; }
+
+        public override string ToString() => "AddressBookField";
+
+        internal static AddressBookField Read(ref Utf8JsonReader r)
+        {
+            Rd.StartObject(ref r);
+            string? f0 = default;
+            bool h0 = false;
+            string? f1 = default;
+            bool h1 = false;
+            string? f2 = default;
+            bool h2 = false;
+            while (Rd.NextProperty(ref r, out string name))
+            {
+                switch (name)
+                {
+                    case "field_type":
+                        Rd.Once(ref h0, name);
+                        f0 = Rd.String(ref r);
+                        break;
+                    case "label":
+                        Rd.Once(ref h1, name);
+                        f1 = Rd.String(ref r);
+                        break;
+                    case "value":
+                        Rd.Once(ref h2, name);
+                        f2 = Rd.String(ref r);
+                        break;
+                    default:
+                        r.Skip();
+                        break;
+                }
+            }
+            if (!h0) throw Rd.MissingField("field_type");
+            if (!h1) throw Rd.MissingField("label");
+            if (!h2) throw Rd.MissingField("value");
+            return new AddressBookField { FieldType = f0!, Label = f1!, Value = f2! };
+        }
+
+        internal void Write(Utf8JsonWriter w)
+        {
+            w.WriteStartObject();
+            w.WritePropertyName("field_type");
+            w.WriteStringValue(FieldType);
+            w.WritePropertyName("label");
+            w.WriteStringValue(Label);
+            w.WritePropertyName("value");
+            w.WriteStringValue(Value);
+            w.WriteEndObject();
+        }
+    }
+
     public sealed record AlertSpec
     {
         public required string Message { get; init; }

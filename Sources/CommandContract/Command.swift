@@ -288,6 +288,12 @@ public enum Command: Codable {
 /// [`Command::CameraViewport`] with the same `preview_id`.
 ///
 /// Stop the capture `preview_id` and release the camera.
+///
+/// Write or update a contact's shared fields in the phone's system address book
+/// (`vauchi/private#1659`, ADR-077). Hardware-shell only.
+///
+/// Remove a previously written contact from the phone's system address book (on opt-out,
+/// block, delete, or all fields hidden; `vauchi/private#1659`, ADR-077). Hardware-shell only.
 // MARK: - CommandClass
 public struct CommandClass: Codable {
     public let qrDisplay: QrDisplay?
@@ -340,6 +346,8 @@ public struct CommandClass: Codable {
     public let cameraViewport: CameraViewport?
     public let cameraCapture: CameraCapture?
     public let cameraStop: CameraStop?
+    public let upsertAddressBookContact: UpsertAddressBookContact?
+    public let removeAddressBookContact: RemoveAddressBookContact?
 
     public enum CodingKeys: String, CodingKey {
         case qrDisplay = "QrDisplay"
@@ -392,9 +400,11 @@ public struct CommandClass: Codable {
         case cameraViewport = "CameraViewport"
         case cameraCapture = "CameraCapture"
         case cameraStop = "CameraStop"
+        case upsertAddressBookContact = "UpsertAddressBookContact"
+        case removeAddressBookContact = "RemoveAddressBookContact"
     }
 
-    public init(qrDisplay: QrDisplay?, scheduleWakeup: ScheduleWakeup?, bleStartAdvertising: BleStartAdvertising?, bleStartScanning: BleStartScanning?, bleConnect: BleConnect?, bleWriteCharacteristic: BleWriteCharacteristic?, bleReadCharacteristic: BleReadCharacteristic?, bleDisconnect: BleDisconnect?, nfcActivate: NFCActivate?, nfcSendApdu: NFCSendApdu?, audioEmitChallenge: AudioEmitChallenge?, audioListenForResponse: AudioListenForResponse?, relayEscrowDeposit: RelayEscrowDeposit?, relayEscrowCheck: RelayEscrowCheck?, relayEscrowRetrieve: RelayEscrowRetrieve?, showShareSheet: ShowShareSheet?, directSend: DirectSend?, switchCamera: SwitchCamera?, filePickFromUser: FilePickFromUser?, setScreenBrightness: SetScreenBrightness?, setIdleTimerDisabled: SetIdleTimerDisabled?, setOrientationLock: SetOrientationLock?, directSendCard: DirectSendCard?, locationRequest: LocationRequest?, celebrate: Celebrate?, setContextBar: SetContextBar?, setNavigation: SetNavigation?, presentOverlay: PresentOverlay?, dismissOverlay: DismissOverlay?, setPresentationProfile: SetPresentationProfile?, replaceSurface: ReplaceSurface?, presentAlert: PresentAlert?, showToast: ShowToast?, openExternalURL: OpenExternalURL?, exportFile: ExportFile?, emitDocument: EmitDocument?, finishInvocation: FinishInvocation?, postNotification: PostNotification?, forgetStoredSecret: ForgetStoredSecret?, createUserPresenceSecret: CreateUserPresenceSecret?, revealUserPresenceSecret: RevealUserPresenceSecret?, saveRestorableState: SaveRestorableState?, setApplicationMenu: SetApplicationMenu?, setStatusItem: SetStatusItem?, pickFile: PickFile?, cancelFilePick: CancelFilePick?, requestPermission: RequestPermission?, cameraViewport: CameraViewport?, cameraCapture: CameraCapture?, cameraStop: CameraStop?) {
+    public init(qrDisplay: QrDisplay?, scheduleWakeup: ScheduleWakeup?, bleStartAdvertising: BleStartAdvertising?, bleStartScanning: BleStartScanning?, bleConnect: BleConnect?, bleWriteCharacteristic: BleWriteCharacteristic?, bleReadCharacteristic: BleReadCharacteristic?, bleDisconnect: BleDisconnect?, nfcActivate: NFCActivate?, nfcSendApdu: NFCSendApdu?, audioEmitChallenge: AudioEmitChallenge?, audioListenForResponse: AudioListenForResponse?, relayEscrowDeposit: RelayEscrowDeposit?, relayEscrowCheck: RelayEscrowCheck?, relayEscrowRetrieve: RelayEscrowRetrieve?, showShareSheet: ShowShareSheet?, directSend: DirectSend?, switchCamera: SwitchCamera?, filePickFromUser: FilePickFromUser?, setScreenBrightness: SetScreenBrightness?, setIdleTimerDisabled: SetIdleTimerDisabled?, setOrientationLock: SetOrientationLock?, directSendCard: DirectSendCard?, locationRequest: LocationRequest?, celebrate: Celebrate?, setContextBar: SetContextBar?, setNavigation: SetNavigation?, presentOverlay: PresentOverlay?, dismissOverlay: DismissOverlay?, setPresentationProfile: SetPresentationProfile?, replaceSurface: ReplaceSurface?, presentAlert: PresentAlert?, showToast: ShowToast?, openExternalURL: OpenExternalURL?, exportFile: ExportFile?, emitDocument: EmitDocument?, finishInvocation: FinishInvocation?, postNotification: PostNotification?, forgetStoredSecret: ForgetStoredSecret?, createUserPresenceSecret: CreateUserPresenceSecret?, revealUserPresenceSecret: RevealUserPresenceSecret?, saveRestorableState: SaveRestorableState?, setApplicationMenu: SetApplicationMenu?, setStatusItem: SetStatusItem?, pickFile: PickFile?, cancelFilePick: CancelFilePick?, requestPermission: RequestPermission?, cameraViewport: CameraViewport?, cameraCapture: CameraCapture?, cameraStop: CameraStop?, upsertAddressBookContact: UpsertAddressBookContact?, removeAddressBookContact: RemoveAddressBookContact?) {
         self.qrDisplay = qrDisplay
         self.scheduleWakeup = scheduleWakeup
         self.bleStartAdvertising = bleStartAdvertising
@@ -445,6 +455,8 @@ public struct CommandClass: Codable {
         self.cameraViewport = cameraViewport
         self.cameraCapture = cameraCapture
         self.cameraStop = cameraStop
+        self.upsertAddressBookContact = upsertAddressBookContact
+        self.removeAddressBookContact = removeAddressBookContact
     }
 }
 
@@ -516,7 +528,9 @@ public extension CommandClass {
         requestPermission: RequestPermission?? = nil,
         cameraViewport: CameraViewport?? = nil,
         cameraCapture: CameraCapture?? = nil,
-        cameraStop: CameraStop?? = nil
+        cameraStop: CameraStop?? = nil,
+        upsertAddressBookContact: UpsertAddressBookContact?? = nil,
+        removeAddressBookContact: RemoveAddressBookContact?? = nil
     ) -> CommandClass {
         return CommandClass(
             qrDisplay: qrDisplay ?? self.qrDisplay,
@@ -568,7 +582,9 @@ public extension CommandClass {
             requestPermission: requestPermission ?? self.requestPermission,
             cameraViewport: cameraViewport ?? self.cameraViewport,
             cameraCapture: cameraCapture ?? self.cameraCapture,
-            cameraStop: cameraStop ?? self.cameraStop
+            cameraStop: cameraStop ?? self.cameraStop,
+            upsertAddressBookContact: upsertAddressBookContact ?? self.upsertAddressBookContact,
+            removeAddressBookContact: removeAddressBookContact ?? self.removeAddressBookContact
         )
     }
 
@@ -4008,6 +4024,54 @@ public extension RelayEscrowRetrieve {
     }
 }
 
+// MARK: - RemoveAddressBookContact
+public struct RemoveAddressBookContact: Codable {
+    public let contactID: String
+
+    public enum CodingKeys: String, CodingKey {
+        case contactID = "contact_id"
+    }
+
+    public init(contactID: String) {
+        self.contactID = contactID
+    }
+}
+
+// MARK: RemoveAddressBookContact convenience initializers and mutators
+
+public extension RemoveAddressBookContact {
+    init(data: Data) throws {
+        self = try newJSONDecoder().decode(RemoveAddressBookContact.self, from: data)
+    }
+
+    init(_ json: String, using encoding: String.Encoding = .utf8) throws {
+        guard let data = json.data(using: encoding) else {
+            throw NSError(domain: "JSONDecoding", code: 0, userInfo: nil)
+        }
+        try self.init(data: data)
+    }
+
+    init(fromURL url: URL) throws {
+        try self.init(data: try Data(contentsOf: url))
+    }
+
+    func with(
+        contactID: String? = nil
+    ) -> RemoveAddressBookContact {
+        return RemoveAddressBookContact(
+            contactID: contactID ?? self.contactID
+        )
+    }
+
+    func jsonData() throws -> Data {
+        return try newJSONEncoder().encode(self)
+    }
+
+    func jsonString(encoding: String.Encoding = .utf8) throws -> String? {
+        return String(data: try self.jsonData(), encoding: encoding)
+    }
+}
+
 // MARK: - ReplaceSurface
 public struct ReplaceSurface: Codable {
     public let surface: SurfaceSpec
@@ -7144,6 +7208,126 @@ public extension SwitchCamera {
     ) -> SwitchCamera {
         return SwitchCamera(
             useFront: useFront ?? self.useFront
+        )
+    }
+
+    func jsonData() throws -> Data {
+        return try newJSONEncoder().encode(self)
+    }
+
+    func jsonString(encoding: String.Encoding = .utf8) throws -> String? {
+        return String(data: try self.jsonData(), encoding: encoding)
+    }
+}
+
+// MARK: - UpsertAddressBookContact
+public struct UpsertAddressBookContact: Codable {
+    public let contactID: String
+    public let displayName: String
+    public let fields: [AddressBookField]
+
+    public enum CodingKeys: String, CodingKey {
+        case contactID = "contact_id"
+        case displayName = "display_name"
+        case fields = "fields"
+    }
+
+    public init(contactID: String, displayName: String, fields: [AddressBookField]) {
+        self.contactID = contactID
+        self.displayName = displayName
+        self.fields = fields
+    }
+}
+
+// MARK: UpsertAddressBookContact convenience initializers and mutators
+
+public extension UpsertAddressBookContact {
+    init(data: Data) throws {
+        self = try newJSONDecoder().decode(UpsertAddressBookContact.self, from: data)
+    }
+
+    init(_ json: String, using encoding: String.Encoding = .utf8) throws {
+        guard let data = json.data(using: encoding) else {
+            throw NSError(domain: "JSONDecoding", code: 0, userInfo: nil)
+        }
+        try self.init(data: data)
+    }
+
+    init(fromURL url: URL) throws {
+        try self.init(data: try Data(contentsOf: url))
+    }
+
+    func with(
+        contactID: String? = nil,
+        displayName: String? = nil,
+        fields: [AddressBookField]? = nil
+    ) -> UpsertAddressBookContact {
+        return UpsertAddressBookContact(
+            contactID: contactID ?? self.contactID,
+            displayName: displayName ?? self.displayName,
+            fields: fields ?? self.fields
+        )
+    }
+
+    func jsonData() throws -> Data {
+        return try newJSONEncoder().encode(self)
+    }
+
+    func jsonString(encoding: String.Encoding = .utf8) throws -> String? {
+        return String(data: try self.jsonData(), encoding: encoding)
+    }
+}
+
+/// One shared field written to the system address book (`vauchi/private#1659`).
+// MARK: - AddressBookField
+public struct AddressBookField: Codable {
+    /// Field kind (e.g. `"phone"`, `"email"`, `"website"`, `"address"`, `"social"`, `"custom"`).
+    public let fieldType: String
+    /// User-visible label (e.g. `"Mobile"`, `"Work"`).
+    public let label: String
+    /// Field value.
+    public let value: String
+
+    public enum CodingKeys: String, CodingKey {
+        case fieldType = "field_type"
+        case label = "label"
+        case value = "value"
+    }
+
+    public init(fieldType: String, label: String, value: String) {
+        self.fieldType = fieldType
+        self.label = label
+        self.value = value
+    }
+}
+
+// MARK: AddressBookField convenience initializers and mutators
+
+public extension AddressBookField {
+    init(data: Data) throws {
+        self = try newJSONDecoder().decode(AddressBookField.self, from: data)
+    }
+
+    init(_ json: String, using encoding: String.Encoding = .utf8) throws {
+        guard let data = json.data(using: encoding) else {
+            throw NSError(domain: "JSONDecoding", code: 0, userInfo: nil)
+        }
+        try self.init(data: data)
+    }
+
+    init(fromURL url: URL) throws {
+        try self.init(data: try Data(contentsOf: url))
+    }
+
+    func with(
+        fieldType: String? = nil,
+        label: String? = nil,
+        value: String? = nil
+    ) -> AddressBookField {
+        return AddressBookField(
+            fieldType: fieldType ?? self.fieldType,
+            label: label ?? self.label,
+            value: value ?? self.value
         )
     }
 
