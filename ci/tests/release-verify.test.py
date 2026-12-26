@@ -29,10 +29,11 @@ class ReleaseVerifyContractTests(unittest.TestCase):
         verify = job_section("release:verify")
         self.assertRegex(verify, r"(?m)^  stage: lint$")
         self.assertRegex(verify, r"(?m)^  needs: \[\]$")
+        self.assertRegex(verify, r"(?m)^    GIT_DEPTH: 0$")
         self.assertNotRegex(verify, r"(?m)^  allow_failure:\s*true$")
-        self.assertIn(
-            'git merge-base --is-ancestor "$CI_COMMIT_SHA" "origin/${CI_DEFAULT_BRANCH}"',
+        self.assertRegex(
             verify,
+            r'(?m)^      if git merge-base --is-ancestor "\$CI_COMMIT_SHA" "origin/\$\{CI_DEFAULT_BRANCH\}"; then$',
         )
         self.assertRegex(
             verify, r"(?m)^    - if: \$CI_COMMIT_TAG =~ /\^v\\d\+\\\.\\d\+\\\.\\d\+\$/$"
@@ -44,7 +45,7 @@ class ReleaseVerifyContractTests(unittest.TestCase):
                 section = job_section(job_name)
                 self.assertRegex(
                     section,
-                    r'(?m)^  needs:.*["\']?release:verify["\']?|^    - (?:job: )?release:verify$',
+                    r'(?m)^  needs: \[[^\]]*["\']release:verify["\'][^\]]*\](?:\s*#.*)?$|^    - (?:job: )?release:verify$',
                     f"{job_name} must depend on release:verify",
                 )
 
