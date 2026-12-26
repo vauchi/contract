@@ -32,6 +32,29 @@ stages:
 auto-tag:version:
   extends: .auto-tag
 
+# A stable tag publishes NuGet and Maven packages, so it must point at a
+# commit that reached main through review (private#807). The explicit
+# refspec ensures origin/main exists in a tag pipeline checkout.
+release:verify:
+  stage: lint
+  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/alpine:3.21
+  tags: [docker]
+  needs: []
+  interruptible: false
+  before_script:
+    - apk add --no-cache git
+  script:
+    - git fetch --depth=200 origin "+refs/heads/${CI_DEFAULT_BRANCH}:refs/remotes/origin/${CI_DEFAULT_BRANCH}"
+    - |
+      if git merge-base --is-ancestor "$CI_COMMIT_SHA" "origin/${CI_DEFAULT_BRANCH}"; then
+        echo "release:verify: $CI_COMMIT_TAG ($CI_COMMIT_SHA) is on ${CI_DEFAULT_BRANCH}"
+      else
+        echo "release:verify: $CI_COMMIT_TAG ($CI_COMMIT_SHA) is not on ${CI_DEFAULT_BRANCH}; a stable tag must point at a reviewed commit" >&2
+        exit 1
+      fi
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+
 variables:
   VAUCHI_SCRIPTS_REF: "618760e5c3682005e505e42160fb59c059100e40"
 
@@ -67,6 +90,7 @@ check:schema-breaking:
     - sh ci/tests/check-schema-breaking.test.sh
     - python3 ci/tests/schema-restrictions.test.py
     - python3 ci/tests/catalog-evidence.test.py
+    - python3 ci/tests/release-verify.test.py
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
@@ -75,6 +99,7 @@ check:schema-breaking:
         - ci/tests/schema-restrictions.test.py
         - ci/fetch-screen-catalog.py
         - ci/tests/catalog-evidence.test.py
+        - ci/tests/release-verify.test.py
         - fixtures/screen_catalog_v1.json
         - fixtures/screen_catalog_inventory_v1.json
         - .gitlab-ci.yml
@@ -265,7 +290,7 @@ publish:csharp:
   stage: deploy
   image: mcr.microsoft.com/dotnet/sdk:8.0-alpine3.21
   tags: [docker]
-  needs: ["contract:csharp"]
+  needs: ["release:verify", "contract:csharp"]
   variables:
     DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     DOTNET_NOLOGO: "1"
@@ -330,7 +355,7 @@ publish:kotlin:
   image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/eclipse-temurin:17-jdk-alpine
   tags: [docker]
   extends: .timeout-standard
-  needs: ["oracle:rust", "contract:kotlin"]
+  needs: ["release:verify", "oracle:rust", "contract:kotlin"]
   before_script:
     - apk add --no-cache bash
   script:
