@@ -70,8 +70,8 @@ for kind in ["event", "boundary"]:
     for name, value in [
         ("empty", ""),
         ("ascii_4096", "x" * 4096),
-        ("ascii_4097", "x" * 4097),
-        ("unicode_2049", "é" * 2049),
+        ("ascii_131_073", "x" * 131_073),
+        ("unicode_65_537", "é" * 65_537),
     ]:
         add(f"{kind}_text_{name}", kind, {"ValueChanged": {
             "surface_id": "s",

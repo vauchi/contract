@@ -40,7 +40,7 @@ final class ContractJSONTests: XCTestCase {
     }
 
     func testEventTextLimitIsRejected() throws {
-        let oversized = String(repeating: "x", count: 4097)
+        let oversized = String(repeating: "x", count: 131_073)
         let prefix = #"{"ValueChanged":{"surface_id":"s","binding_id":"b","value":{"text":""#
         let input = (prefix + oversized + #""}}"#).utf8Data
         XCTAssertThrowsError(try ContractJSON.decodeBoundary(input))
@@ -58,7 +58,7 @@ final class ContractJSONTests: XCTestCase {
     }
 
     func testConcurrentDecodingDoesNotShareBoundaryState() {
-        let oversized = String(repeating: "x", count: 4097)
+        let oversized = String(repeating: "x", count: 131_073)
         let prefix = #"{"ValueChanged":{"surface_id":"s","binding_id":"b","value":{"text":""#
         let boundary = (prefix + oversized + #""}}"#).utf8Data
         let command = #"{"QrDisplay":{"data":"hello"}}"#.utf8Data

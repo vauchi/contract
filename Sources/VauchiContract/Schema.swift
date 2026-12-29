@@ -113,8 +113,8 @@ struct Schema {
         if let maximum = schema["maxLength"] as? Int, length > maximum {
             throw ContractJSONError.invalid("string is longer than \(maximum)")
         }
-        if boundaryMode && path == "InputValue" && field == "text", length > 4096 {
-            throw ContractJSONError.invalid("text exceeds 4096 bytes")
+        if boundaryMode && path == "InputValue" && field == "text", length > 131_072 {
+            throw ContractJSONError.invalid("text exceeds 131_072 bytes")
         }
         let isBleObservation = path == "BleAdvertisementObservation"
         if schema["pattern"] != nil || isBleObservation,

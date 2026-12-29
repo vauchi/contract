@@ -21,7 +21,7 @@ const MAX_EVENT_ENVELOPE_BYTES: usize = 4 * 1024;
 /// Maximum object/array nesting accepted before event deserialization.
 pub const MAX_EVENT_JSON_NESTING_DEPTH: usize = 16;
 /// Maximum raw text or choice value accepted from a presented input.
-pub const MAX_EVENT_INPUT_VALUE_BYTES: usize = 4 * 1024;
+pub const MAX_EVENT_INPUT_VALUE_BYTES: usize = 128 * 1024;
 /// A hardware shell's device name becomes the default name of a device
 /// joining an identity; OS model names stay well inside this.
 const MAX_DEVICE_NAME_BYTES: usize = 256;
