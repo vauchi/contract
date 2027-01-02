@@ -10,7 +10,7 @@
 
 include:
   - project: 'vauchi/scripts'
-    ref: 618760e5c3682005e505e42160fb59c059100e40
+    ref: ci-templates-v2027.01.02
     file:
       - '/ci-templates/rust-base.yml'
       - '/ci-templates/auto-tag.yml'
@@ -58,7 +58,7 @@ release:verify:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
 
 variables:
-  VAUCHI_SCRIPTS_REF: "618760e5c3682005e505e42160fb59c059100e40"
+  VAUCHI_SCRIPTS_REF: "ci-templates-v2027.01.02"
 
 lint:format:
   extends: [.rust-runner-nocache, .lint-format, .mr-or-main, .timeout-quick]
